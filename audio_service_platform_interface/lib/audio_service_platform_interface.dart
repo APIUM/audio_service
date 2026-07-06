@@ -1389,6 +1389,12 @@ class AudioServiceConfigMessage {
   /// Extras to report on Android in response to an `onGetRoot` request.
   final Map<String, dynamic>? androidBrowsableRootExtras;
 
+  /// Whether the iOS now playing info and remote command handlers should be
+  /// kept registered when the audio service stops, so that the app remains
+  /// the system's now-playing app and can be relaunched to resume playback
+  /// (e.g. by CarPlay or Bluetooth reconnection).
+  final bool iosKeepNowPlayingOnStop;
+
   @literal
   const AudioServiceConfigMessage({
     this.androidResumeOnClick = true,
@@ -1407,6 +1413,7 @@ class AudioServiceConfigMessage {
     this.rewindInterval = const Duration(seconds: 10),
     this.preloadArtwork = false,
     this.androidBrowsableRootExtras,
+    this.iosKeepNowPlayingOnStop = false,
   })  : assert((artDownscaleWidth != null) == (artDownscaleHeight != null)),
         assert(fastForwardInterval > Duration.zero),
         assert(rewindInterval > Duration.zero),
@@ -1435,6 +1442,7 @@ class AudioServiceConfigMessage {
         'rewindInterval': rewindInterval.inMilliseconds,
         'preloadArtwork': preloadArtwork,
         'androidBrowsableRootExtras': androidBrowsableRootExtras,
+        'iosKeepNowPlayingOnStop': iosKeepNowPlayingOnStop,
       };
 }
 

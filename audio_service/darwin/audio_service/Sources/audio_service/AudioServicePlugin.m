@@ -28,6 +28,7 @@ static NSNumber *fastForwardInterval = nil;
 static NSNumber *rewindInterval = nil;
 static MPMediaItemArtwork* artwork = nil;
 static NSMutableDictionary *nowPlayingInfo = nil;
+static BOOL keepNowPlayingOnStop = NO;
 
 @implementation AudioServicePlugin {
     FlutterMethodChannel *_channel;
@@ -141,6 +142,10 @@ static NSMutableDictionary *nowPlayingInfo = nil;
         NSDictionary *configMap = (NSDictionary *)args[@"config"];
         fastForwardInterval = configMap[@"fastForwardInterval"];
         rewindInterval = configMap[@"rewindInterval"];
+        NSNumber *keepNowPlayingOnStopValue = configMap[@"iosKeepNowPlayingOnStop"];
+        if (keepNowPlayingOnStopValue != nil && keepNowPlayingOnStopValue != (id)[NSNull null]) {
+            keepNowPlayingOnStop = [keepNowPlayingOnStopValue boolValue];
+        }
         // Register remote command handlers as soon as the audio service is
         // configured rather than waiting for playback to start. When iOS
         // launches the app in the background on a CarPlay/Bluetooth
@@ -244,16 +249,25 @@ static NSMutableDictionary *nowPlayingInfo = nil;
     } else if ([@"androidForceEnableMediaButtons" isEqualToString:call.method]) {
         result(@{});
     } else if ([@"stopService" isEqualToString:call.method]) {
-        [commandCenter.changePlaybackRateCommand setEnabled:NO];
-        [commandCenter.togglePlayPauseCommand setEnabled:NO];
-        [commandCenter.togglePlayPauseCommand removeTarget:nil];
-        [MPNowPlayingInfoCenter defaultCenter].nowPlayingInfo = nil;
-        processingState = ApsIdle;
-        actionBits = 0;
-        [self updateControls];
-        _controlsUpdated = NO;
-        startResult = nil;
-        commandCenter = nil;
+        if (keepNowPlayingOnStop) {
+            // Keep the now playing info and remote command handlers
+            // registered so the app remains the system's now-playing app and
+            // can be relaunched to resume playback, e.g. when CarPlay or a
+            // Bluetooth device reconnects and sends a play command.
+            processingState = ApsIdle;
+            startResult = nil;
+        } else {
+            [commandCenter.changePlaybackRateCommand setEnabled:NO];
+            [commandCenter.togglePlayPauseCommand setEnabled:NO];
+            [commandCenter.togglePlayPauseCommand removeTarget:nil];
+            [MPNowPlayingInfoCenter defaultCenter].nowPlayingInfo = nil;
+            processingState = ApsIdle;
+            actionBits = 0;
+            [self updateControls];
+            _controlsUpdated = NO;
+            startResult = nil;
+            commandCenter = nil;
+        }
         result(@{});
     }
 }
