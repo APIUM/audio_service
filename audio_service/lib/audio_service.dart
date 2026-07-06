@@ -3502,6 +3502,22 @@ class AudioServiceConfig {
   /// Extras to report on Android in response to an `onGetRoot` request.
   final Map<String, dynamic>? androidBrowsableRootExtras;
 
+  /// Whether the iOS now playing info and remote command handlers should be
+  /// kept registered when the audio service stops (i.e. when the processing
+  /// state becomes idle).
+  ///
+  /// By default, stopping the service clears the now playing info and removes
+  /// the remote command handlers, which also removes the app as the system's
+  /// "now playing" app. This means that a subsequent play command from
+  /// CarPlay or a Bluetooth device (e.g. when a car reconnects to the phone)
+  /// will be routed to whichever app was the now playing app before, rather
+  /// than relaunching this app to resume playback.
+  ///
+  /// Set this to `true` to keep the now playing info and remote command
+  /// handlers registered when the service stops, so that the app remains the
+  /// resume candidate.
+  final bool iosKeepNowPlayingOnStop;
+
   /// Creates a configuration object.
   const AudioServiceConfig({
     this.androidResumeOnClick = true,
@@ -3520,6 +3536,7 @@ class AudioServiceConfig {
     this.rewindInterval = const Duration(seconds: 10),
     this.preloadArtwork = false,
     this.androidBrowsableRootExtras,
+    this.iosKeepNowPlayingOnStop = false,
   })  : assert((artDownscaleWidth != null) == (artDownscaleHeight != null)),
         assert(
           !androidNotificationOngoing || androidStopForegroundOnPause,
@@ -3545,6 +3562,7 @@ class AudioServiceConfig {
         rewindInterval: rewindInterval,
         preloadArtwork: preloadArtwork,
         androidBrowsableRootExtras: androidBrowsableRootExtras,
+        iosKeepNowPlayingOnStop: iosKeepNowPlayingOnStop,
       );
 
   @override
