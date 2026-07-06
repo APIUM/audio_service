@@ -141,6 +141,20 @@ static NSMutableDictionary *nowPlayingInfo = nil;
         NSDictionary *configMap = (NSDictionary *)args[@"config"];
         fastForwardInterval = configMap[@"fastForwardInterval"];
         rewindInterval = configMap[@"rewindInterval"];
+        // Register remote command handlers as soon as the audio service is
+        // configured rather than waiting for playback to start. When iOS
+        // launches the app in the background on a CarPlay/Bluetooth
+        // reconnect, the play (or togglePlayPause) command is delivered
+        // immediately; without an already-registered handler the command is
+        // dropped and the system falls back to the previous now-playing app.
+        // Individual commands are still enabled/disabled according to the
+        // actions reported via setState.
+        if (!commandCenter) {
+#if TARGET_OS_IPHONE
+            [AVAudioSession sharedInstance];
+#endif
+            [self activateCommandCenter];
+        }
         result(@{});
     } else if ([@"setState" isEqualToString:call.method]) {
         NSDictionary *args = (NSDictionary *)call.arguments;
